@@ -32,3 +32,4 @@ streamlit
 # Testing
 pytest
 httpx
+langchain-text-splitters
