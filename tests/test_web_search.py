@@ -17,7 +17,7 @@ def test_web_search_returns_formatted_results():
     ]
 
     with patch(
-        "app.tools.web_search.TavilySearchResults"
+        "app.tools.web_search.TavilySearch"
     ) as mock_search:
         mock_search.return_value.invoke.return_value = mock_results
 
@@ -26,11 +26,14 @@ def test_web_search_returns_formatted_results():
     assert "Research Paper" in result
     assert "https://example.com/paper" in result
     assert "retrieval augmented generation" in result
+    mock_search.return_value.invoke.assert_called_once_with(
+        {"query": "RAG research"}
+    )
 
 
 def test_web_search_handles_no_results():
     with patch(
-        "app.tools.web_search.TavilySearchResults"
+        "app.tools.web_search.TavilySearch"
     ) as mock_search:
         mock_search.return_value.invoke.return_value = []
 
