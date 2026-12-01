@@ -1,0 +1,34 @@
+
+# Agent orchestration
+langgraph
+langchain
+langchain-core
+langchain-openai
+langchain-community
+
+# LLM and configuration
+openai
+python-dotenv
+pydantic
+pydantic-settings
+
+# RAG and embeddings
+sentence-transformers
+faiss-cpu
+pymupdf
+numpy
+
+# Web search
+tavily-python
+
+# Backend
+fastapi
+uvicorn[standard]
+python-multipart
+
+# Frontend
+streamlit
+
+# Testing
+pytest
+httpx

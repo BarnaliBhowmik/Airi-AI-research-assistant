@@ -1,0 +1,36 @@
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Virtual environment
+.venv/
+venv/
+
+# Credentials
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+
+# Data and indexes
+data/uploads/*
+data/processed/*
+data/faiss_index/*
+
+# Logs
+logs/*
+*.log
+
+# Generated files
+*.pdf
+*.tmp
+
+# OS
+.DS_Store
+Thumbs.db
