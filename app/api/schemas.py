@@ -1,3 +1,4 @@
+
 from pydantic import BaseModel, Field
 
 
@@ -24,6 +25,14 @@ class ResearchRequest(BaseModel):
     )
 
 
+class SourceCitation(BaseModel):
+    filename: str
+    page: int | None = None
+    similarity: float
+    passage: str
+
+
 class ResearchResponse(BaseModel):
     question: str
     answer: str
+    sources: list[SourceCitation] = Field(default_factory=list)

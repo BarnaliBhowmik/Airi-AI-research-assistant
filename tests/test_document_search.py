@@ -1,3 +1,4 @@
+
 from unittest.mock import patch
 
 import pytest
@@ -30,6 +31,7 @@ def test_document_search_returns_formatted_results():
     ):
         result = document_search.invoke({"query": "What is RAG?"})
 
+    assert isinstance(result, str)
     assert "RAG combines retrieval" in result
     assert "research_paper.pdf" in result
     assert "Page: 2" in result

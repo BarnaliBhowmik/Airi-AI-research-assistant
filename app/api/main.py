@@ -1,3 +1,4 @@
+
 import logging
 from functools import lru_cache
 from pathlib import Path
@@ -56,11 +57,10 @@ def health_check():
 @app.post("/documents/upload", response_model=UploadResponse)
 async def upload_document(file: UploadFile = File(...)):
     """Upload and index a PDF or TXT document."""
-
     if not file.filename:
         raise HTTPException(
             status_code=400,
-            detail="A filename is required.",
+            detail="Uploaded file must have a filename.",
         )
 
     original_filename = Path(file.filename).name
@@ -112,6 +112,7 @@ async def upload_document(file: UploadFile = File(...)):
 
     except (ValueError, FileNotFoundError) as error:
         file_path.unlink(missing_ok=True)
+
         raise HTTPException(
             status_code=400,
             detail=str(error),
@@ -130,13 +131,13 @@ async def upload_document(file: UploadFile = File(...)):
 @app.post("/research/ask", response_model=ResearchResponse)
 def ask_research_question(request: ResearchRequest):
     """Answer a research question using the research assistant agent."""
-
     try:
-        answer = run_research(request.question)
+        result = run_research(request.question)
 
         return {
             "question": request.question,
-            "answer": answer,
+            "answer": result["answer"],
+            "sources": result["sources"],
         }
 
     except ValueError as error:

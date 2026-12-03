@@ -4,11 +4,11 @@ from functools import lru_cache
 
 from dotenv import load_dotenv
 from langchain.agents import create_agent
+from langchain_core.messages import ToolMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 from app.tools.document_search import document_search
 from app.tools.web_search import web_search
-
 
 load_dotenv()
 
@@ -55,7 +55,6 @@ Instructions:
 
 def _build_llm():
     """Initialize the configured Gemini language model."""
-
     api_key = os.getenv("GOOGLE_API_KEY")
     model_name = os.getenv("GOOGLE_MODEL")
 
@@ -74,32 +73,77 @@ def _build_llm():
 
 def build_agent():
     """Create the research agent with document and web search tools."""
-
     llm = _build_llm()
 
-    agent = create_agent(
+    return create_agent(
         model=llm,
-        tools=[
-            document_search,
-            web_search,
-        ],
+        tools=[document_search, web_search],
         system_prompt=SYSTEM_PROMPT,
         name="research_assistant",
     )
-
-    return agent
 
 
 @lru_cache(maxsize=1)
 def get_agent():
     """Return a cached research agent."""
-
     return build_agent()
 
 
-def run_research(query: str) -> str:
-    """Execute a research query and return the final assistant response."""
+def _extract_document_sources(messages: list) -> list[dict]:
+    """Extract source artifacts from executed document-search tool calls."""
+    sources = []
+    seen = set()
 
+    for message in messages:
+        if not isinstance(message, ToolMessage):
+            continue
+
+        if message.name != "document_search":
+            continue
+
+        artifact = message.artifact
+
+        if not isinstance(artifact, list):
+            continue
+
+        for source in artifact:
+            if not isinstance(source, dict):
+                continue
+
+            key = (
+                source.get("filename"),
+                source.get("page"),
+                source.get("passage"),
+            )
+
+            if key in seen:
+                continue
+
+            seen.add(key)
+            sources.append(source)
+
+    return sources
+
+
+def _extract_answer_content(content) -> str:
+    """Convert the final assistant message content into readable text."""
+    if isinstance(content, str):
+        return content
+
+    if isinstance(content, list):
+        text_parts = [
+            item["text"]
+            for item in content
+            if isinstance(item, dict)
+            and isinstance(item.get("text"), str)
+        ]
+        return "\n".join(text_parts)
+
+    return str(content)
+
+
+def run_research(query: str) -> dict:
+    """Execute research and return the answer with retrieved document sources."""
     if not isinstance(query, str) or not query.strip():
         raise ValueError("Research query cannot be empty.")
 
@@ -121,17 +165,10 @@ def run_research(query: str) -> str:
     if not messages:
         raise RuntimeError("The research agent returned no messages.")
 
-    content = messages[-1].content
+    answer = _extract_answer_content(messages[-1].content)
+    sources = _extract_document_sources(messages)
 
-    if isinstance(content, str):
-        return content
-
-    if isinstance(content, list):
-        text_parts = [
-            item["text"]
-            for item in content
-            if isinstance(item, dict) and isinstance(item.get("text"), str)
-        ]
-        return "\n".join(text_parts)
-
-    return str(content)
+    return {
+        "answer": answer,
+        "sources": sources,
+    }

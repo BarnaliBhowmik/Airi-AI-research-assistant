@@ -1,4 +1,3 @@
-
 from fastapi.testclient import TestClient
 
 from app.api.main import app
@@ -15,7 +14,17 @@ def test_health_endpoint():
 
 def test_research_endpoint_success(monkeypatch):
     def mock_run_research(question):
-        return "IRGAN combines generative and discriminative models."
+        return {
+            "answer": "IRGAN combines generative and discriminative models.",
+            "sources": [
+                {
+                    "filename": "research_paper.pdf",
+                    "page": 5,
+                    "similarity": 0.91,
+                    "passage": "IRGAN combines generative and discriminative models.",
+                }
+            ],
+        }
 
     monkeypatch.setattr(
         "app.api.main.run_research",
@@ -30,8 +39,16 @@ def test_research_endpoint_success(monkeypatch):
     )
 
     assert response.status_code == 200
-    assert response.json()["question"] == "What is IRGAN?"
-    assert "generative and discriminative" in response.json()["answer"]
+
+    data = response.json()
+
+    assert data["question"] == "What is IRGAN?"
+    assert "generative and discriminative" in data["answer"]
+
+    assert len(data["sources"]) == 1
+    assert data["sources"][0]["filename"] == "research_paper.pdf"
+    assert data["sources"][0]["page"] == 5
+    assert data["sources"][0]["similarity"] == 0.91
 
 
 def test_research_endpoint_rejects_short_question():

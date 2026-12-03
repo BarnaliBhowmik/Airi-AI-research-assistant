@@ -1,3 +1,4 @@
+
 from functools import lru_cache
 
 from langchain_core.tools import tool
@@ -8,16 +9,13 @@ from app.rag.pipeline import RAGPipeline
 @lru_cache(maxsize=1)
 def _get_rag_pipeline() -> RAGPipeline:
     """Load and cache the persisted RAG pipeline."""
-
     pipeline = RAGPipeline(index_path="data/faiss_index")
     pipeline.load()
     return pipeline
 
 
-@tool
-def document_search(query: str, k: int = 5) -> str:
-    """Search uploaded documents for passages relevant to a research query."""
-
+def search_documents(query: str, k: int = 5) -> list[dict]:
+    """Retrieve document passages with their original source metadata."""
     if not isinstance(query, str) or not query.strip():
         raise ValueError("Search query cannot be empty.")
 
@@ -27,37 +25,61 @@ def document_search(query: str, k: int = 5) -> str:
     try:
         pipeline = _get_rag_pipeline()
     except FileNotFoundError:
-        return (
-            "No document index was found. Upload and index at least one "
-            "PDF or TXT document before using document search."
-        )
+        return []
 
     results = pipeline.search(query.strip(), k=k)
 
-    if not results:
-        return "No relevant passages were found in the indexed documents."
+    return [
+        {
+            "filename": (
+                (document.metadata or {}).get("file_name")
+                or (document.metadata or {}).get("source")
+                or "Unknown"
+            ),
+            "page": (document.metadata or {}).get("page"),
+            "similarity": float(score),
+            "passage": document.page_content,
+        }
+        for document, score in results
+    ]
+
+
+@tool(response_format="content_and_artifact")
+def document_search(query: str, k: int = 5) -> tuple[str, list[dict]]:
+    """Search uploaded PDF and TXT documents for relevant passages."""
+    sources = search_documents(query, k)
+
+    if not sources:
+        try:
+            _get_rag_pipeline()
+        except FileNotFoundError:
+            return (
+                "No document index was found. Upload and index at least one "
+                "PDF or TXT document before using document search.",
+                [],
+            )
+
+        return (
+            "No relevant passages were found in the indexed documents.",
+            [],
+        )
 
     formatted_results = []
 
-    for index, (document, score) in enumerate(results, start=1):
-        metadata = document.metadata or {}
-
-        source = metadata.get("file_name") or metadata.get("source", "Unknown")
-        page = metadata.get("page")
-
+    for index, source in enumerate(sources, start=1):
         result = (
             f"Result {index}\n"
-            f"Source: {source}\n"
+            f"Source: {source['filename']}\n"
         )
 
-        if page is not None:
-            result += f"Page: {page}\n"
+        if source["page"] is not None:
+            result += f"Page: {source['page']}\n"
 
         result += (
-            f"Similarity score: {float(score):.4f}\n"
-            f"Passage:\n{document.page_content}\n"
+            f"Similarity score: {source['similarity']:.4f}\n"
+            f"Passage:\n{source['passage']}\n"
         )
 
         formatted_results.append(result)
 
-    return "\n".join(formatted_results)
+    return "\n".join(formatted_results), sources
