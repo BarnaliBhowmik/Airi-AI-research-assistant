@@ -48,6 +48,7 @@ def test_ingest_text_file(pipeline, tmp_path):
 
     result = pipeline.ingest_file(file_path)
 
+    assert result["document_id"]
     assert result["file_name"] == "sample.txt"
     assert result["pages_loaded"] == 1
     assert result["chunks_created"] >= 1
@@ -68,6 +69,7 @@ def test_search_after_ingestion(pipeline, tmp_path):
 
     assert len(results) == 1
     assert "Apple" in results[0][0].page_content
+    assert results[0][0].metadata["document_id"]
 
 
 def test_save_and_reload_pipeline(pipeline, tmp_path):
@@ -77,7 +79,9 @@ def test_save_and_reload_pipeline(pipeline, tmp_path):
         encoding="utf-8",
     )
 
-    pipeline.ingest_file(file_path)
+    ingestion_result = pipeline.ingest_file(file_path)
+    original_document_id = ingestion_result["document_id"]
+
     pipeline.save()
 
     new_pipeline = RAGPipeline(
@@ -90,6 +94,26 @@ def test_save_and_reload_pipeline(pipeline, tmp_path):
 
     assert len(results) == 1
     assert "Apple" in results[0][0].page_content
+    assert results[0][0].metadata["document_id"] == original_document_id
+
+
+def test_each_file_gets_a_unique_document_id(pipeline, tmp_path):
+    first_file = tmp_path / "first.txt"
+    second_file = tmp_path / "second.txt"
+
+    first_file.write_text(
+        "Apple is a nutritious fruit.",
+        encoding="utf-8",
+    )
+    second_file.write_text(
+        "Banana is rich in potassium.",
+        encoding="utf-8",
+    )
+
+    first_result = pipeline.ingest_file(first_file)
+    second_result = pipeline.ingest_file(second_file)
+
+    assert first_result["document_id"] != second_result["document_id"]
 
 
 def test_ingest_directory(pipeline, tmp_path):
@@ -112,6 +136,7 @@ def test_ingest_directory(pipeline, tmp_path):
     results = pipeline.ingest_directory(documents_dir)
 
     assert len(results) == 2
+    assert results[0]["document_id"] != results[1]["document_id"]
     assert pipeline.vector_store.index.ntotal >= 2
 
 

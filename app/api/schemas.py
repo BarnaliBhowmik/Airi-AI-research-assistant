@@ -9,6 +9,7 @@ class HealthResponse(BaseModel):
 
 class UploadResponse(BaseModel):
     message: str
+    document_id: str
     filename: str
     pages_loaded: int
     chunks_created: int

@@ -1,5 +1,6 @@
 
 from pathlib import Path
+from uuid import uuid4
 
 from app.rag.ingestion import load_document
 from app.rag.chunking import chunk_documents
@@ -26,8 +27,15 @@ class RAGPipeline:
         self.vector_store = VectorStore(self.embedding_generator)
 
     def ingest_file(self, file_path: str | Path) -> dict:
-        """Load, chunk, and index one PDF or TXT file."""
-        documents = load_document(file_path)
+        """Load, identify, chunk, and index one PDF or TXT file."""
+        path = Path(file_path)
+        document_id = str(uuid4())
+
+        documents = load_document(path)
+
+        # Associate every extracted page with its parent document.
+        for document in documents:
+            document.metadata["document_id"] = document_id
 
         chunks = chunk_documents(
             documents,
@@ -41,7 +49,8 @@ class RAGPipeline:
         added_count = self.vector_store.add_documents(chunks)
 
         return {
-            "file_name": Path(file_path).name,
+            "document_id": document_id,
+            "file_name": path.name,
             "pages_loaded": len(documents),
             "chunks_created": len(chunks),
             "chunks_indexed": added_count,

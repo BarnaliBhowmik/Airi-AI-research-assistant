@@ -250,7 +250,7 @@ Add actual screenshots of the running application in the `screenshots/` director
 
 ### Streamlit Application
 
-![Streamlit Application](screenshots/streamlit_dashboard.png)
+![Streamlit Application](screenshots/streamlit_dashboard_1.png)
 ### Document Upload and Indexing
 
 ![Document Indexing Confirmation](screenshots/document_upload.png)

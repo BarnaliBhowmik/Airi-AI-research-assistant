@@ -103,6 +103,7 @@ async def upload_document(file: UploadFile = File(...)):
 
         return {
             "message": "Document uploaded and indexed successfully.",
+            "document_id": ingestion_result["document_id"],
             "filename": original_filename,
             "pages_loaded": ingestion_result["pages_loaded"],
             "chunks_created": ingestion_result["chunks_created"],
